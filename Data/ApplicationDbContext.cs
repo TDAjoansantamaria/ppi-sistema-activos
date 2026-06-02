@@ -9,6 +9,7 @@ namespace MiProyectoMVC.Data
             : base(options)
         {
         }
+        public DbSet<MantenimientoActivo> MantenimientosActivos { get; set; }
 
         public DbSet<Usuario> Usuarios { get; set; }
 
@@ -94,6 +95,12 @@ namespace MiProyectoMVC.Data
                 .HasOne(a => a.Aplicacion)
                 .WithMany()
                 .HasForeignKey(a => a.AplicacionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+                modelBuilder.Entity<MantenimientoActivo>()
+                .HasOne(m => m.Activo)
+                .WithMany()
+                .HasForeignKey(m => m.ActivoId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<TipoActivo>().HasData(
