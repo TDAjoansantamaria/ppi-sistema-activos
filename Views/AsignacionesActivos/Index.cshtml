@@ -1,0 +1,474 @@
+@model List<MiProyectoMVC.Models.AsignacionActivo>
+@using MiProyectoMVC.Models
+
+@{
+    ViewData["Title"] = "Entrega de Activos";
+
+    var usuarios = ViewBag.Usuarios as List<Usuario> ?? new List<Usuario>();
+    var activosDisponibles = ViewBag.ActivosDisponibles as List<Activo> ?? new List<Activo>();
+    var tiposActivosDisponibles = ViewBag.TiposActivosDisponibles as List<string> ?? new List<string>();
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Entrega de Activos</h1>
+
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevaAsignacion">
+        <i class="fas fa-plus"></i> Nueva entrega
+    </button>
+</div>
+
+<form asp-controller="AsignacionesActivos" asp-action="Index" method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="buscar" class="form-control" placeholder="Buscar entrega..." value="@ViewBag.Buscar" />
+
+        <button class="btn btn-primary" type="submit">
+            <i class="fas fa-search"></i> Buscar
+        </button>
+
+        <a asp-controller="AsignacionesActivos" asp-action="Index" class="btn btn-secondary">
+            Limpiar
+        </a>
+    </div>
+</form>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (!activosDisponibles.Any())
+{
+    <div class="alert alert-warning">
+        No hay activos disponibles para asignar. Revisa que existan activos con estado <strong>DISPONIBLE</strong>.
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Usuario</th>
+                <th>Documento</th>
+                <th>Activo</th>
+                <th>Tipo</th>
+                <th>Serial</th>
+                <th>Fecha Entrega</th>
+                <th>Fecha Devolución</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th style="width: 160px;">Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var usuarioNombre = $"{item.Usuario?.Nombres} {item.Usuario?.PrimerApellido} {item.Usuario?.SegundoApellido}".Trim();
+                var fechaEntrega = item.FechaEntrega.ToString("yyyy-MM-dd");
+                var fechaDevolucion = item.FechaDevolucion.HasValue ? item.FechaDevolucion.Value.ToString("yyyy-MM-dd") : "";
+
+                <tr>
+                    <td>@usuarioNombre</td>
+                    <td>@item.Usuario?.NumeroDocumento</td>
+                    <td>@item.Activo?.CodigoInterno - @item.Activo?.NombreActivo</td>
+                    <td>@item.Activo?.TipoActivo</td>
+                    <td>@item.Activo?.Serial</td>
+                    <td>@item.FechaEntrega.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        @if (item.FechaDevolucion.HasValue)
+                        {
+                            @item.FechaDevolucion.Value.ToString("dd/MM/yyyy")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </td>
+                    <td>@item.ResponsableEntrega</td>
+                    <td>
+                        @if (item.EstadoAsignacion == "ACTIVO")
+                        {
+                            <span class="badge bg-success">ACTIVO</span>
+                        }
+                        else if (item.EstadoAsignacion == "DEVUELTO")
+                        {
+                            <span class="badge bg-secondary">DEVUELTO</span>
+                        }
+                        else if (item.EstadoAsignacion == "PERDIDO")
+                        {
+                            <span class="badge bg-danger">PERDIDO</span>
+                        }
+                        else if (item.EstadoAsignacion == "DAÑADO")
+                        {
+                            <span class="badge bg-warning text-dark">DAÑADO</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-dark">@item.EstadoAsignacion</span>
+                        }
+                    </td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-warning btn-sm btn-editar-asignacion"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarAsignacion"
+                                data-id="@item.Id"
+                                data-usuario="@usuarioNombre"
+                                data-activo="@item.Activo?.CodigoInterno - @item.Activo?.NombreActivo"
+                                data-fecha-entrega="@fechaEntrega"
+                                data-fecha-devolucion="@fechaDevolucion"
+                                data-estado-asignacion="@item.EstadoAsignacion"
+                                data-responsable-entrega="@item.ResponsableEntrega"
+                                data-acta-entrega="@item.ActaEntrega"
+                                data-observaciones="@item.Observaciones">
+                            <i class="fas fa-edit"></i>
+                        </button>
+
+                        @if (item.EstadoAsignacion == "ACTIVO")
+                        {
+                            <button type="button"
+                                    class="btn btn-info btn-sm btn-devolver-asignacion"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalDevolverAsignacion"
+                                    data-id="@item.Id"
+                                    data-texto="@usuarioNombre - @item.Activo?.NombreActivo">
+                                <i class="fas fa-undo"></i>
+                            </button>
+                        }
+
+                        <button type="button"
+                                class="btn btn-danger btn-sm btn-eliminar-asignacion"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEliminarAsignacion"
+                                data-id="@item.Id"
+                                data-texto="@usuarioNombre - @item.Activo?.NombreActivo">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL NUEVA ASIGNACIÓN -->
+<div class="modal fade" id="modalNuevaAsignacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="AsignacionesActivos" asp-action="Crear" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Entrega de Activo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-12">
+                            <label class="form-label">Usuario</label>
+                            <select name="UsuarioId" class="form-select" required>
+                                <option value="">Seleccione usuario...</option>
+                                @foreach (var usuario in usuarios)
+                                {
+                                    <option value="@usuario.Id">
+                                        @usuario.NumeroDocumento - @usuario.Nombres @usuario.PrimerApellido @usuario.SegundoApellido
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de activo</label>
+                            <select id="filtroTipoActivoEntrega" class="form-select" required>
+                                <option value="">Seleccione tipo...</option>
+                                @foreach (var tipo in tiposActivosDisponibles)
+                                {
+                                    <option value="@tipo">@tipo</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label">Activo disponible</label>
+                            <select name="ActivoId" id="selectActivoDisponible" class="form-select" required disabled>
+                                <option value="">Primero seleccione un tipo de activo...</option>
+
+                                @foreach (var activo in activosDisponibles)
+                                {
+                                    <option value="@activo.Id" data-tipo="@activo.TipoActivo">
+                                        @activo.CodigoInterno - @activo.NombreActivo - Marca: @activo.Marca - Modelo: @activo.Modelo - Serial: @activo.Serial
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha entrega</label>
+                            <input type="date" name="FechaEntrega" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Responsable entrega</label>
+                            <input type="text" name="ResponsableEntrega" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Acta entrega</label>
+                            <input type="text" name="ActaEntrega" class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones</label>
+                            <textarea name="Observaciones" class="form-control" rows="3"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Guardar entrega
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ASIGNACIÓN -->
+<div class="modal fade" id="modalEditarAsignacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="AsignacionesActivos" asp-action="Editar" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="Id" id="editarAsignacionId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Asignación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="alert alert-light border">
+                        <div><strong>Usuario:</strong> <span id="editarAsignacionUsuario"></span></div>
+                        <div><strong>Activo:</strong> <span id="editarAsignacionActivo"></span></div>
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha entrega</label>
+                            <input type="date" name="FechaEntrega" id="editarFechaEntrega" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha devolución</label>
+                            <input type="date" name="FechaDevolucion" id="editarFechaDevolucion" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select name="EstadoAsignacion" id="editarEstadoAsignacion" class="form-select" required>
+                                <option value="ACTIVO">ACTIVO</option>
+                                <option value="DEVUELTO">DEVUELTO</option>
+                                <option value="PERDIDO">PERDIDO</option>
+                                <option value="DAÑADO">DAÑADO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Responsable entrega</label>
+                            <input type="text" name="ResponsableEntrega" id="editarResponsableEntrega" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Acta entrega</label>
+                            <input type="text" name="ActaEntrega" id="editarActaEntrega" class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones</label>
+                            <textarea name="Observaciones" id="editarObservacionesAsignacion" class="form-control" rows="3"></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-warning mt-3 mb-0">
+                        Para cambiar el usuario o el activo entregado, elimina esta asignación y crea una nueva. Así se conserva mejor el historial.
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL DEVOLVER -->
+<div class="modal fade" id="modalDevolverAsignacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="AsignacionesActivos" asp-action="Devolver" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" id="devolverAsignacionId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Registrar Devolución</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>Se registrará la devolución de:</p>
+
+                    <div class="alert alert-info">
+                        <strong id="devolverAsignacionTexto"></strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Fecha devolución</label>
+                        <input type="date" name="fechaDevolucion" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Observaciones devolución</label>
+                        <textarea name="observacionesDevolucion" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-info">
+                        Registrar devolución
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ELIMINAR -->
+<div class="modal fade" id="modalEliminarAsignacion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="AsignacionesActivos" asp-action="Eliminar" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" id="eliminarAsignacionId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Eliminar Asignación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Está seguro de eliminar esta asignación?</p>
+
+                    <div class="alert alert-warning">
+                        <strong id="eliminarAsignacionTexto"></strong>
+                    </div>
+
+                    <p class="text-muted mb-0">
+                        Esta opción debe usarse solo cuando la asignación fue registrada por error.
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        Eliminar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const tipoActivoEntrega = document.getElementById("filtroTipoActivoEntrega");
+            const selectActivoDisponible = document.getElementById("selectActivoDisponible");
+
+            function filtrarActivosDisponibles() {
+                const tipoSeleccionado = tipoActivoEntrega.value;
+
+                selectActivoDisponible.value = "";
+
+                const opciones = selectActivoDisponible.querySelectorAll("option[data-tipo]");
+
+                opciones.forEach(function (opcion) {
+                    const coincide = opcion.dataset.tipo === tipoSeleccionado;
+
+                    opcion.hidden = !coincide;
+                    opcion.disabled = !coincide;
+                });
+
+                selectActivoDisponible.disabled = tipoSeleccionado === "";
+            }
+
+            if (tipoActivoEntrega && selectActivoDisponible) {
+                filtrarActivosDisponibles();
+                tipoActivoEntrega.addEventListener("change", filtrarActivosDisponibles);
+            }
+
+            document.querySelectorAll(".btn-editar-asignacion").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    document.getElementById("editarAsignacionId").value = this.dataset.id || "";
+                    document.getElementById("editarAsignacionUsuario").innerText = this.dataset.usuario || "";
+                    document.getElementById("editarAsignacionActivo").innerText = this.dataset.activo || "";
+                    document.getElementById("editarFechaEntrega").value = this.dataset.fechaEntrega || "";
+                    document.getElementById("editarFechaDevolucion").value = this.dataset.fechaDevolucion || "";
+                    document.getElementById("editarEstadoAsignacion").value = this.dataset.estadoAsignacion || "ACTIVO";
+                    document.getElementById("editarResponsableEntrega").value = this.dataset.responsableEntrega || "";
+                    document.getElementById("editarActaEntrega").value = this.dataset.actaEntrega || "";
+                    document.getElementById("editarObservacionesAsignacion").value = this.dataset.observaciones || "";
+                });
+            });
+
+            document.querySelectorAll(".btn-devolver-asignacion").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    document.getElementById("devolverAsignacionId").value = this.dataset.id || "";
+                    document.getElementById("devolverAsignacionTexto").innerText = this.dataset.texto || "";
+                });
+            });
+
+            document.querySelectorAll(".btn-eliminar-asignacion").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+                    document.getElementById("eliminarAsignacionId").value = this.dataset.id || "";
+                    document.getElementById("eliminarAsignacionTexto").innerText = this.dataset.texto || "";
+                });
+            });
+
+        });
+    </script>
+}

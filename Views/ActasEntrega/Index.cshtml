@@ -1,0 +1,91 @@
+@model List<MiProyectoMVC.Models.ActaEntrega>
+
+@{
+    ViewData["Title"] = "Actas de Entrega";
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Actas de Entrega</h1>
+
+    <a asp-controller="ActasEntrega" asp-action="Nueva" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Nueva acta
+    </a>
+</div>
+
+<form asp-controller="ActasEntrega" asp-action="Index" method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar acta..."
+               value="@ViewBag.Buscar" />
+
+        <button class="btn btn-primary" type="submit">
+            <i class="fas fa-search"></i> Buscar
+        </button>
+
+        <a asp-controller="ActasEntrega" asp-action="Index" class="btn btn-secondary">
+            Limpiar
+        </a>
+    </div>
+</form>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Acta</th>
+                <th>Fecha</th>
+                <th>Usuario</th>
+                <th>Documento</th>
+                <th>Cargo</th>
+                <th>Responsable</th>
+                <th>Estado</th>
+                <th style="width: 120px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var acta in Model)
+            {
+                var nombreUsuario = $"{acta.Usuario?.Nombres} {acta.Usuario?.PrimerApellido} {acta.Usuario?.SegundoApellido}".Trim();
+
+                <tr>
+                    <td>@acta.NumeroActa</td>
+                    <td>@acta.FechaActa.ToString("dd/MM/yyyy")</td>
+                    <td>@nombreUsuario</td>
+                    <td>@acta.Usuario?.NumeroDocumento</td>
+                    <td>@acta.Usuario?.Cargo</td>
+                    <td>@acta.ResponsableEntrega</td>
+                    <td>
+                        <span class="badge bg-success">@acta.EstadoActa</span>
+                    </td>
+                    <td>
+                        <a asp-controller="ActasEntrega"
+                           asp-action="Pdf"
+                           asp-route-id="@acta.Id"
+                           class="btn btn-secondary btn-sm"
+                           target="_blank">
+                            <i class="fas fa-file-pdf"></i>
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

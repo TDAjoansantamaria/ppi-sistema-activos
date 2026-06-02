@@ -1,0 +1,309 @@
+﻿@model MiProyectoMVC.Models.ViewModels.DashboardViewModel
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="mt-4 mb-4">
+    <h1 class="mb-1">Dashboard</h1>
+    <p class="text-muted mb-0">
+        Resumen general del sistema de activos, usuarios, entregas y actas.
+    </p>
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Usuarios activos</div>
+                <div class="fs-3 fw-bold">@Model.TotalUsuariosActivos</div>
+                <i class="fas fa-users text-primary"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Activos totales</div>
+                <div class="fs-3 fw-bold">@Model.TotalActivos</div>
+                <i class="fas fa-boxes text-secondary"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Asignados</div>
+                <div class="fs-3 fw-bold">@Model.TotalActivosAsignados</div>
+                <i class="fas fa-clipboard-check text-success"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Disponibles</div>
+                <div class="fs-3 fw-bold">@Model.TotalActivosDisponibles</div>
+                <i class="fas fa-check-circle text-info"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Sin acta</div>
+                <div class="fs-3 fw-bold">@Model.TotalAsignacionesSinActa</div>
+                <i class="fas fa-exclamation-triangle text-warning"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-2 col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Actas generadas</div>
+                <div class="fs-3 fw-bold">@Model.TotalActasGeneradas</div>
+                <i class="fas fa-file-signature text-danger"></i>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">En mantenimiento</div>
+                <div class="fs-4 fw-bold">@Model.TotalActivosMantenimiento</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Perdidos</div>
+                <div class="fs-4 fw-bold">@Model.TotalActivosPerdidos</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Dados de baja</div>
+                <div class="fs-4 fw-bold">@Model.TotalActivosDadosDeBaja</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-muted small">Usuarios con activos</div>
+                <div class="fs-4 fw-bold">@Model.TotalUsuariosConActivos</div>
+                <div class="text-muted small">
+                    Sin activos: @Model.TotalUsuariosSinActivos
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                Activos por tipo
+            </div>
+            <div class="card-body">
+                @if (Model.ActivosPorTipo.Any())
+                {
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th class="text-end">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ActivosPorTipo)
+                            {
+                                <tr>
+                                    <td>@item.Nombre</td>
+                                    <td class="text-end fw-bold">@item.Cantidad</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="text-muted">No hay activos registrados.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                Activos por estado
+            </div>
+            <div class="card-body">
+                @if (Model.ActivosPorEstado.Any())
+                {
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Estado</th>
+                                <th class="text-end">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.ActivosPorEstado)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (item.Nombre == "DISPONIBLE")
+                                        {
+                                            <span class="badge bg-success">@item.Nombre</span>
+                                        }
+                                        else if (item.Nombre == "ASIGNADO")
+                                        {
+                                            <span class="badge bg-primary">@item.Nombre</span>
+                                        }
+                                        else if (item.Nombre == "MANTENIMIENTO")
+                                        {
+                                            <span class="badge bg-warning text-dark">@item.Nombre</span>
+                                        }
+                                        else if (item.Nombre == "PERDIDO")
+                                        {
+                                            <span class="badge bg-danger">@item.Nombre</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@item.Nombre</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold">@item.Cantidad</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="text-muted">No hay estados registrados.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="row g-4 mb-4">
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                Últimas actas generadas
+            </div>
+            <div class="card-body">
+                @if (Model.UltimasActas.Any())
+                {
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Acta</th>
+                                <th>Usuario</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.UltimasActas)
+                            {
+                                <tr>
+                                    <td>@item.NumeroActa</td>
+                                    <td>
+                                        <div>@item.Usuario</div>
+                                        <small class="text-muted">@item.Documento</small>
+                                    </td>
+                                    <td>@item.FechaActa.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        <span class="badge bg-success">@item.EstadoActa</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="text-muted">Aún no hay actas generadas.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                Últimas entregas registradas
+            </div>
+            <div class="card-body">
+                @if (Model.UltimasEntregas.Any())
+                {
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Activo</th>
+                                <th>Usuario</th>
+                                <th>Fecha</th>
+                                <th>Acta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.UltimasEntregas)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold">@item.CodigoActivo</div>
+                                        <small class="text-muted">@item.TipoActivo - @item.NombreActivo</small>
+                                    </td>
+                                    <td>@item.Usuario</td>
+                                    <td>@item.FechaEntrega.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        @if (!string.IsNullOrWhiteSpace(item.ActaEntrega))
+                                        {
+                                            <span class="badge bg-success">@item.ActaEntrega</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning text-dark">SIN ACTA</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="text-muted">Aún no hay entregas registradas.</div>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>

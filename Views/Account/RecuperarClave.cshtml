@@ -1,0 +1,68 @@
+@model MiProyectoMVC.Models.ViewModels.RecuperarClaveViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>Recuperar contraseña - Sistema de Activos</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+</head>
+
+<body class="auth-page">
+
+    <div class="auth-wrapper">
+
+        <div class="card auth-card">
+            <div class="auth-card-header">
+                <div class="auth-logo-circle">LA</div>
+                <h4>Recuperar contraseña</h4>
+                <div class="subtitle">Sistema de Activos</div>
+            </div>
+
+            <div class="auth-card-body">
+
+                <p class="auth-help-text mb-4">
+                    Ingrese el correo registrado en el sistema. Recibirá una clave temporal para ingresar y cambiar su contraseña.
+                </p>
+
+                <form asp-controller="Account" asp-action="RecuperarClave" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Correo" class="form-label"></label>
+                        <input asp-for="Correo" class="form-control" autofocus />
+                        <span asp-validation-for="Correo" class="text-danger"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        Enviar clave temporal
+                    </button>
+                </form>
+
+                <div class="text-center mt-3">
+                    <a asp-controller="Account" asp-action="Login" class="auth-link">
+                        Volver al login
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="auth-footer">
+            Línea Adhesiva · Tecnología y Color
+        </div>
+
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

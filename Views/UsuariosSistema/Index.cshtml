@@ -1,0 +1,351 @@
+@model List<MiProyectoMVC.Models.UsuarioSistema>
+@using MiProyectoMVC.Models
+
+@{
+    ViewData["Title"] = "Usuarios del Sistema";
+
+    var empleados = ViewBag.Empleados as List<Usuario> ?? new List<Usuario>();
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Usuarios del Sistema</h1>
+
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoUsuarioSistema">
+        <i class="fas fa-plus"></i> Nuevo
+    </button>
+</div>
+
+<form asp-controller="UsuariosSistema" asp-action="Index" method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar usuario del sistema..."
+               value="@ViewBag.Buscar" />
+
+        <button class="btn btn-primary" type="submit">
+            <i class="fas fa-search"></i> Buscar
+        </button>
+
+        <a asp-controller="UsuariosSistema" asp-action="Index" class="btn btn-secondary">
+            Limpiar
+        </a>
+    </div>
+</form>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Empleado</th>
+                <th>Usuario</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th>Cambio clave</th>
+                <th>Último acceso</th>
+                <th style="width: 250px;">Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                var empleadoNombre = item.Usuario != null
+                    ? $"{item.Usuario.Nombres} {item.Usuario.PrimerApellido} {item.Usuario.SegundoApellido}".Trim()
+                    : "Sin empleado asociado";
+
+                <tr>
+                    <td>@empleadoNombre</td>
+                    <td>@item.NombreUsuario</td>
+                    <td>@item.Correo</td>
+                    <td>
+                        @if (item.Rol == "ADMINISTRADOR")
+                        {
+                            <span class="badge bg-danger">ADMINISTRADOR</span>
+                        }
+                        else if (item.Rol == "SOPORTE")
+                        {
+                            <span class="badge bg-primary">SOPORTE</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">@item.Rol</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.Activo)
+                        {
+                            <span class="badge bg-success">ACTIVO</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-dark">INACTIVO</span>
+                        }
+                    </td>
+                    <td>
+                        @if (item.DebeCambiarClave)
+                        {
+                            <span class="badge bg-warning text-dark">PENDIENTE</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">OK</span>
+                        }
+                    </td>
+                    <td>
+                        @(item.FechaUltimoAcceso.HasValue ? item.FechaUltimoAcceso.Value.ToString("dd/MM/yyyy HH:mm") : "-")
+                    </td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-warning btn-sm btn-editar-usuario-sistema"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarUsuarioSistema"
+                                data-id="@item.Id"
+                                data-usuario-id="@item.UsuarioId"
+                                data-nombre-usuario="@item.NombreUsuario"
+                                data-correo="@item.Correo"
+                                data-rol="@item.Rol"
+                                data-activo="@(item.Activo ? "true" : "false")">
+                            <i class="fas fa-edit"></i>
+                        </button>
+
+                        <form asp-controller="UsuariosSistema"
+                              asp-action="CambiarEstado"
+                              method="post"
+                              class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-sm @(item.Activo ? "btn-dark" : "btn-success")"
+                                    title="Activar / Inactivar">
+                                @if (item.Activo)
+                                {
+                                    <i class="fas fa-user-slash"></i>
+                                }
+                                else
+                                {
+                                    <i class="fas fa-user-check"></i>
+                                }
+                            </button>
+                        </form>
+
+                        <form asp-controller="UsuariosSistema"
+                              asp-action="ForzarCambioClave"
+                              method="post"
+                              class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-info btn-sm"
+                                    title="Solicitar cambio de contraseña">
+                                <i class="fas fa-key"></i>
+                            </button>
+                        </form>
+
+                        <form asp-controller="UsuariosSistema"
+                              asp-action="RestablecerClave"
+                              method="post"
+                              class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@item.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-danger btn-sm"
+                                    title="Enviar clave temporal">
+                                <i class="fas fa-envelope"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL NUEVO USUARIO SISTEMA -->
+<div class="modal fade" id="modalNuevoUsuarioSistema" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="UsuariosSistema" asp-action="Crear" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Usuario del Sistema</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-12">
+                            <label class="form-label">Empleado asociado</label>
+                            <select name="usuarioId" class="form-select">
+                                <option value="">Sin empleado asociado</option>
+                                @foreach (var empleado in empleados)
+                                {
+                                    <option value="@empleado.Id">
+                                        @empleado.NumeroDocumento - @empleado.Nombres @empleado.PrimerApellido @empleado.SegundoApellido
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre de usuario</label>
+                            <input type="text" name="nombreUsuario" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Correo</label>
+                            <input type="email" name="correo" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Rol</label>
+                            <select name="rol" class="form-select" required>
+                                <option value="CONSULTA">CONSULTA</option>
+                                <option value="SOPORTE">SOPORTE</option>
+                                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Estado</label>
+                            <select name="activo" class="form-select" required>
+                                <option value="true">ACTIVO</option>
+                                <option value="false">INACTIVO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div class="alert alert-info mb-0">
+                                Al crear el usuario, el sistema generará una clave temporal y la enviará al correo registrado.
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR USUARIO SISTEMA -->
+<div class="modal fade" id="modalEditarUsuarioSistema" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="UsuariosSistema" asp-action="Editar" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" id="editarUsuarioSistemaId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Usuario del Sistema</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-12">
+                            <label class="form-label">Empleado asociado</label>
+                            <select name="usuarioId" id="editarEmpleadoId" class="form-select">
+                                <option value="">Sin empleado asociado</option>
+                                @foreach (var empleado in empleados)
+                                {
+                                    <option value="@empleado.Id">
+                                        @empleado.NumeroDocumento - @empleado.Nombres @empleado.PrimerApellido @empleado.SegundoApellido
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre de usuario</label>
+                            <input type="text" name="nombreUsuario" id="editarNombreUsuario" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Correo</label>
+                            <input type="email" name="correo" id="editarCorreo" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Rol</label>
+                            <select name="rol" id="editarRol" class="form-select" required>
+                                <option value="CONSULTA">CONSULTA</option>
+                                <option value="SOPORTE">SOPORTE</option>
+                                <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Estado</label>
+                            <select name="activo" id="editarActivo" class="form-select" required>
+                                <option value="true">ACTIVO</option>
+                                <option value="false">INACTIVO</option>
+                            </select>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            document.querySelectorAll(".btn-editar-usuario-sistema").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+
+                    document.getElementById("editarUsuarioSistemaId").value = this.dataset.id || "";
+                    document.getElementById("editarEmpleadoId").value = this.dataset.usuarioId || "";
+                    document.getElementById("editarNombreUsuario").value = this.dataset.nombreUsuario || "";
+                    document.getElementById("editarCorreo").value = this.dataset.correo || "";
+                    document.getElementById("editarRol").value = this.dataset.rol || "CONSULTA";
+                    document.getElementById("editarActivo").value = this.dataset.activo || "true";
+                });
+            });
+
+        });
+    </script>
+}

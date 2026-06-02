@@ -1,0 +1,346 @@
+@model MiProyectoMVC.Models.ActaEntrega
+
+@{
+    Layout = null;
+
+    var nombreUsuario = $"{Model.Usuario?.Nombres} {Model.Usuario?.PrimerApellido} {Model.Usuario?.SegundoApellido}".Trim();
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <title>@Model.NumeroActa - Acta de Entrega</title>
+
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12px;
+            color: #000;
+            margin: 25px;
+        }
+
+        .no-print {
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 8px 14px;
+            border: 1px solid #444;
+            background: #f1f1f1;
+            cursor: pointer;
+            text-decoration: none;
+            color: #000;
+            display: inline-block;
+            margin-right: 5px;
+        }
+
+        .header-table,
+        .data-table,
+        .policy-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .header-table td,
+        .data-table th,
+        .data-table td,
+        .policy-table td {
+            border: 1px solid #000;
+            padding: 5px;
+            vertical-align: top;
+        }
+
+        .center {
+            text-align: center;
+        }
+
+        .bold {
+            font-weight: bold;
+        }
+
+        .title {
+            font-size: 15px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .section-title {
+            background: #eaeaea;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .signature-box {
+            margin-top: 45px;
+            width: 100%;
+        }
+
+        .signature-line {
+            border-top: 1px solid #000;
+            width: 300px;
+            padding-top: 5px;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        ul {
+            margin-top: 5px;
+        }
+
+        @@media print {
+            .no-print {
+                display: none;
+            }
+
+            body {
+                margin: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button class="btn" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <a class="btn" href="/ActasEntrega">Volver</a>
+    </div>
+
+    <table class="header-table">
+        <tr>
+            <td style="width: 20%;" class="center bold">
+                Línea Adhesiva
+            </td>
+            <td class="title">
+                ENTREGA DE HARDWARE - SOFTWARE<br />
+                Y POLÍTICAS INTERNAS
+            </td>
+            <td style="width: 22%;">
+                <strong>Código:</strong> T-RG-01-F<br />
+                <strong>Versión:</strong> 01<br />
+                <strong>Acta:</strong> @Model.NumeroActa
+            </td>
+        </tr>
+    </table>
+
+    <br />
+
+    <table class="data-table">
+        <tr>
+            <td colspan="4" class="section-title">DATOS DEL USUARIO</td>
+        </tr>
+        <tr>
+            <td class="bold">Nombre</td>
+            <td>@nombreUsuario</td>
+            <td class="bold">Documento</td>
+            <td>@Model.Usuario?.NumeroDocumento</td>
+        </tr>
+        <tr>
+            <td class="bold">Cargo</td>
+            <td>@Model.Usuario?.Cargo</td>
+            <td class="bold">Proceso / Área</td>
+            <td>@Model.Proceso</td>
+        </tr>
+        <tr>
+            <td class="bold">Correo electrónico</td>
+            <td>@Model.CorreoElectronico</td>
+            <td class="bold">Usuario de red</td>
+            <td>@Model.UsuarioRed</td>
+        </tr>
+        <tr>
+            <td class="bold">Responsable entrega</td>
+            <td>@Model.ResponsableEntrega</td>
+            <td class="bold">Fecha</td>
+            <td>@Model.FechaActa.ToString("dd/MM/yyyy")</td>
+        </tr>
+    </table>
+
+    <br />
+
+    <table class="data-table">
+        <tr>
+            <td colspan="7" class="section-title">HARDWARE ENTREGADO</td>
+        </tr>
+        <tr class="bold center">
+            <td>Código</td>
+            <td>Tipo</td>
+            <td>Marca</td>
+            <td>Modelo</td>
+            <td>Serial</td>
+            <td>Nombre</td>
+            <td>Observaciones</td>
+        </tr>
+
+        @if (Model.Activos.Any())
+        {
+            foreach (var item in Model.Activos)
+            {
+                <tr>
+                    <td>@item.CodigoInterno</td>
+                    <td>@item.TipoActivo</td>
+                    <td>@item.Marca</td>
+                    <td>@item.Modelo</td>
+                    <td>@item.Serial</td>
+                    <td>@item.NombreActivo</td>
+                    <td>@item.Observaciones</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="7" class="center">No se registraron activos físicos en esta acta.</td>
+            </tr>
+        }
+    </table>
+
+    <br />
+
+    <table class="data-table">
+        <tr>
+            <td colspan="6" class="section-title">SOFTWARE / APLICATIVOS CONFIGURADOS</td>
+        </tr>
+        <tr class="bold center">
+            <td>Aplicativo</td>
+            <td>Categoría</td>
+            <td>Usuario / Acceso</td>
+            <td>Correo</td>
+            <td>Versión</td>
+            <td>Serial / Observación</td>
+        </tr>
+
+        @if (Model.Software.Any())
+        {
+            foreach (var item in Model.Software)
+            {
+                <tr>
+                    <td>☑ @item.NombreAplicacion</td>
+                    <td>@item.Categoria</td>
+                    <td>@item.UsuarioAplicacion</td>
+                    <td>@item.CorreoAsociado</td>
+                    <td>@item.Version</td>
+                    <td>
+                        @item.SerialLicencia
+                        @if (!string.IsNullOrWhiteSpace(item.Observaciones))
+                        {
+                            <br />
+                            @item.Observaciones
+                        }
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="6" class="center">No se registró software en esta acta.</td>
+            </tr>
+        }
+    </table>
+
+    <br />
+
+    <table class="data-table">
+        <tr>
+            <td class="section-title">OBSERVACIONES</td>
+        </tr>
+        <tr>
+            <td style="height: 50px;">
+                @Model.ObservacionesGenerales
+            </td>
+        </tr>
+    </table>
+
+    <div class="signature-box">
+        <table style="width:100%;">
+            <tr>
+                <td>
+                    <div class="signature-line">
+                        Firma quien entrega
+                    </div>
+                </td>
+                <td>
+                    <div class="signature-line">
+                        Firma recibido a conformidad
+                    </div>
+                    <br />
+                    Nombre: @nombreUsuario<br />
+                    Cédula: @Model.Usuario?.NumeroDocumento
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="page-break"></div>
+
+    <table class="header-table">
+        <tr>
+            <td style="width: 20%;" class="center bold">
+                Línea Adhesiva
+            </td>
+            <td class="title">
+                ENTREGA DE HARDWARE - SOFTWARE<br />
+                Y POLÍTICAS INTERNAS
+            </td>
+            <td style="width: 22%;">
+                <strong>Código:</strong> T-RG-01-F<br />
+                <strong>Versión:</strong> 01<br />
+                <strong>Acta:</strong> @Model.NumeroActa
+            </td>
+        </tr>
+    </table>
+
+    <br />
+
+    <table class="policy-table">
+        <tr>
+            <td class="section-title">
+                POLÍTICAS GENERALES DE USO DE LOS SISTEMAS DE INFORMACIÓN, EQUIPOS Y DATOS
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <p>
+                    Cada empleado de Línea Adhesiva S.A.S. recibe los equipos, aplicativos, accesos y recursos tecnológicos necesarios para el desarrollo de sus funciones. El uso de estos elementos debe realizarse de forma responsable, segura y exclusivamente para fines laborales.
+                </p>
+
+                <ol>
+                    <li>No instalar programas sin autorización del área de informática.</li>
+                    <li>No compartir usuarios, claves, licencias, correos ni accesos corporativos.</li>
+                    <li>No modificar la configuración de seguridad de los equipos.</li>
+                    <li>Evitar almacenar información personal o no relacionada con las funciones del cargo.</li>
+                    <li>Reportar oportunamente fallas, daños, pérdida o robo de equipos al área de soporte.</li>
+                    <li>Proteger la confidencialidad de la información de clientes, proveedores y procesos internos.</li>
+                    <li>No utilizar los recursos tecnológicos para actividades ofensivas, ilegales o ajenas a la compañía.</li>
+                    <li>Permitir revisiones, mantenimientos y actualizaciones por parte del área autorizada.</li>
+                    <li>Devolver los equipos, licencias y accesos asignados cuando la compañía lo solicite o al finalizar la relación laboral.</li>
+                    <li>Usar correctamente los elementos entregados y conservarlos en buen estado.</li>
+                </ol>
+
+                <p>
+                    Certifico que los elementos detallados en el presente documento me han sido entregados para el cumplimiento de mis funciones. Me comprometo a usarlos correctamente y conforme a las políticas corporativas de Línea Adhesiva S.A.S.
+                </p>
+            </td>
+        </tr>
+    </table>
+
+    <div class="signature-box">
+        <table style="width:100%;">
+            <tr>
+                <td>
+                    <div class="signature-line">
+                        Firma recibido a conformidad
+                    </div>
+                    <br />
+                    Nombre: @nombreUsuario<br />
+                    Cédula: @Model.Usuario?.NumeroDocumento<br />
+                    Fecha: @Model.FechaActa.ToString("dd/MM/yyyy")
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
+</html>

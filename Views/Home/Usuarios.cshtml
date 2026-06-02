@@ -1,0 +1,389 @@
+@model List<MiProyectoMVC.Models.Usuario>
+
+@{
+    ViewData["Title"] = "Usuarios";
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Usuarios</h1>
+
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoUsuario">
+        <i class="fas fa-plus"></i> Nuevo
+    </button>
+</div>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Documento</th>
+                <th>Primer Apellido</th>
+                <th>Segundo Apellido</th>
+                <th>Nombres</th>
+                <th>Teléfono</th>
+                <th>Fecha Ingreso</th>
+                <th>Fecha Retiro</th>
+                <th>Correo</th>
+                <th>Departamento</th>
+                <th>Cargo</th>
+                <th>Estado</th>
+                <th style="width: 130px;">Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var usuario in Model)
+            {
+                var fechaIngreso = usuario.FechaIngreso.ToString("yyyy-MM-dd");
+                var fechaRetiro = usuario.FechaRetiro.HasValue ? usuario.FechaRetiro.Value.ToString("yyyy-MM-dd") : "";
+
+                <tr>
+                    <td>@usuario.NumeroDocumento</td>
+                    <td>@usuario.PrimerApellido</td>
+                    <td>@usuario.SegundoApellido</td>
+                    <td>@usuario.Nombres</td>
+                    <td>@usuario.Telefono</td>
+                    <td>@usuario.FechaIngreso.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        @if (usuario.FechaRetiro.HasValue)
+                        {
+                            @usuario.FechaRetiro.Value.ToString("dd/MM/yyyy")
+                        }
+                        else
+                        {
+                            <span>-</span>
+                        }
+                    </td>
+                    <td>@usuario.CorreoElectronico</td>
+                    <td>@usuario.Departamento</td>
+                    <td>@usuario.Cargo</td>
+                    <td>
+                        @if (usuario.Estado == "ACTIVO")
+                        {
+                            <span class="badge bg-success">ACTIVO</span>
+                        }
+                        else if (usuario.Estado == "RETIRADO")
+                        {
+                            <span class="badge bg-danger">RETIRADO</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">@usuario.Estado</span>
+                        }
+                    </td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-warning btn-sm btn-editar"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarUsuario"
+                                data-id="@usuario.Id"
+                                data-numero-documento="@usuario.NumeroDocumento"
+                                data-primer-apellido="@usuario.PrimerApellido"
+                                data-segundo-apellido="@usuario.SegundoApellido"
+                                data-nombres="@usuario.Nombres"
+                                data-telefono="@usuario.Telefono"
+                                data-fecha-ingreso="@fechaIngreso"
+                                data-fecha-retiro="@fechaRetiro"
+                                data-correo-electronico="@usuario.CorreoElectronico"
+                                data-departamento="@usuario.Departamento"
+                                data-cargo="@usuario.Cargo"
+                                data-estado="@usuario.Estado">
+                            <i class="fas fa-edit"></i>
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-danger btn-sm btn-eliminar"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEliminarUsuario"
+                                data-id="@usuario.Id"
+                                data-nombre="@usuario.Nombres"
+                                data-apellido="@usuario.PrimerApellido">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL NUEVO USUARIO -->
+<div class="modal fade" id="modalNuevoUsuario" tabindex="-1" aria-labelledby="modalNuevoUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="Home" asp-action="CrearUsuario" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalNuevoUsuarioLabel">Nuevo Usuario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Documento</label>
+                            <input type="text" name="NumeroDocumento" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Primer Apellido</label>
+                            <input type="text" name="PrimerApellido" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Segundo Apellido</label>
+                            <input type="text" name="SegundoApellido" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Nombres</label>
+                            <input type="text" name="Nombres" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="Telefono" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha Ingreso</label>
+                            <input type="date" name="FechaIngreso" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha Retiro</label>
+                            <input type="date" name="FechaRetiro" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select name="Estado" class="form-select" required>
+                                <option value="ACTIVO">ACTIVO</option>
+                                <option value="INACTIVO">INACTIVO</option>
+                                <option value="RETIRADO">RETIRADO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Correo</label>
+                            <input type="email" name="CorreoElectronico" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Departamento</label>
+                            <input type="text" name="Departamento" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Cargo</label>
+                            <input type="text" name="Cargo" class="form-control" required />
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Guardar
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR USUARIO -->
+<div class="modal fade" id="modalEditarUsuario" tabindex="-1" aria-labelledby="modalEditarUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form asp-controller="Home" asp-action="EditarUsuario" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="Id" id="editarId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalEditarUsuarioLabel">Editar Usuario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-4">
+                            <label class="form-label">Documento</label>
+                            <input type="text" name="NumeroDocumento" id="editarNumeroDocumento" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Primer Apellido</label>
+                            <input type="text" name="PrimerApellido" id="editarPrimerApellido" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Segundo Apellido</label>
+                            <input type="text" name="SegundoApellido" id="editarSegundoApellido" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Nombres</label>
+                            <input type="text" name="Nombres" id="editarNombres" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" name="Telefono" id="editarTelefono" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha Ingreso</label>
+                            <input type="date" name="FechaIngreso" id="editarFechaIngreso" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Fecha Retiro</label>
+                            <input type="date" name="FechaRetiro" id="editarFechaRetiro" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select name="Estado" id="editarEstado" class="form-select" required>
+                                <option value="ACTIVO">ACTIVO</option>
+                                <option value="INACTIVO">INACTIVO</option>
+                                <option value="RETIRADO">RETIRADO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Correo</label>
+                            <input type="email" name="CorreoElectronico" id="editarCorreoElectronico" class="form-control" />
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Departamento</label>
+                            <input type="text" name="Departamento" id="editarDepartamento" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Cargo</label>
+                            <input type="text" name="Cargo" id="editarCargo" class="form-control" required />
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ELIMINAR USUARIO -->
+<div class="modal fade" id="modalEliminarUsuario" tabindex="-1" aria-labelledby="modalEliminarUsuarioLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Home" asp-action="EliminarUsuario" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" id="eliminarId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalEliminarUsuarioLabel">Eliminar Usuario</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Está seguro de eliminar este usuario?</p>
+
+                    <div class="alert alert-warning">
+                        <strong id="eliminarNombreUsuario"></strong>
+                    </div>
+
+                    <p class="text-muted mb-0">
+                        Esta acción eliminará el registro de la base de datos.
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-danger">
+                        Eliminar
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const botonesEditar = document.querySelectorAll(".btn-editar");
+
+            botonesEditar.forEach(function (boton) {
+                boton.addEventListener("click", function () {
+
+                    document.getElementById("editarId").value = this.dataset.id || "";
+                    document.getElementById("editarNumeroDocumento").value = this.dataset.numeroDocumento || "";
+                    document.getElementById("editarPrimerApellido").value = this.dataset.primerApellido || "";
+                    document.getElementById("editarSegundoApellido").value = this.dataset.segundoApellido || "";
+                    document.getElementById("editarNombres").value = this.dataset.nombres || "";
+                    document.getElementById("editarTelefono").value = this.dataset.telefono || "";
+                    document.getElementById("editarFechaIngreso").value = this.dataset.fechaIngreso || "";
+                    document.getElementById("editarFechaRetiro").value = this.dataset.fechaRetiro || "";
+                    document.getElementById("editarCorreoElectronico").value = this.dataset.correoElectronico || "";
+                    document.getElementById("editarDepartamento").value = this.dataset.departamento || "";
+                    document.getElementById("editarCargo").value = this.dataset.cargo || "";
+                    document.getElementById("editarEstado").value = this.dataset.estado || "ACTIVO";
+                });
+            });
+
+            const botonesEliminar = document.querySelectorAll(".btn-eliminar");
+
+            botonesEliminar.forEach(function (boton) {
+                boton.addEventListener("click", function () {
+
+                    document.getElementById("eliminarId").value = this.dataset.id || "";
+
+                    const nombreCompleto = (this.dataset.nombre || "") + " " + (this.dataset.apellido || "");
+
+                    document.getElementById("eliminarNombreUsuario").innerText = nombreCompleto.trim();
+                });
+            });
+
+        });
+    </script>
+}

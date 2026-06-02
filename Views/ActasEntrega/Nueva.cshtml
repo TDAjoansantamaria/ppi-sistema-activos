@@ -1,0 +1,278 @@
+@model MiProyectoMVC.Models.ViewModels.ActaEntregaCrearViewModel
+@using MiProyectoMVC.Models
+
+@{
+    ViewData["Title"] = "Nueva Acta de Entrega";
+
+    var usuarios = ViewBag.Usuarios as List<Usuario> ?? new List<Usuario>();
+    var usuarioSeleccionado = ViewBag.UsuarioSeleccionado as Usuario;
+    var asignacionesActivas = ViewBag.AsignacionesActivas as List<AsignacionActivo> ?? new List<AsignacionActivo>();
+    var aplicaciones = ViewBag.Aplicaciones as List<Aplicacion> ?? new List<Aplicacion>();
+}
+
+<div class="mt-4 mb-3">
+    <h1>Nueva Acta de Entrega</h1>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<form asp-controller="ActasEntrega" asp-action="Nueva" method="get" class="mb-4">
+    <div class="card">
+        <div class="card-header">
+            Seleccionar usuario
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-10">
+                    <label class="form-label">Usuario</label>
+                    <select name="usuarioId" class="form-select" required>
+                        <option value="">Seleccione usuario...</option>
+                        @foreach (var usuario in usuarios)
+                        {
+                            var selected = usuarioSeleccionado != null && usuario.Id == usuarioSeleccionado.Id ? "selected" : "";
+
+                            <option value="@usuario.Id" selected="@selected">
+                                @usuario.NumeroDocumento - @usuario.Nombres @usuario.PrimerApellido @usuario.SegundoApellido
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Cargar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (usuarioSeleccionado != null)
+{
+    <form asp-controller="ActasEntrega" asp-action="Generar" method="post">
+        @Html.AntiForgeryToken()
+
+        <input type="hidden" name="UsuarioId" value="@usuarioSeleccionado.Id" />
+
+        <div class="card mb-4">
+            <div class="card-header">
+                Datos del usuario
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label">Nombre</label>
+                        <input type="text"
+                               class="form-control"
+                               value="@usuarioSeleccionado.Nombres @usuarioSeleccionado.PrimerApellido @usuarioSeleccionado.SegundoApellido"
+                               readonly />
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Documento</label>
+                        <input type="text" class="form-control" value="@usuarioSeleccionado.NumeroDocumento" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Cargo</label>
+                        <input type="text" class="form-control" value="@usuarioSeleccionado.Cargo" readonly />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Departamento / Proceso</label>
+                        <input type="text" name="Proceso" class="form-control" value="@Model.Proceso" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Fecha acta</label>
+                        <input type="date"
+                               name="FechaActa"
+                               class="form-control"
+                               value="@Model.FechaActa.ToString("yyyy-MM-dd")"
+                               required />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Responsable entrega</label>
+                        <input type="text" name="ResponsableEntrega" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Usuario de red</label>
+                        <input type="text" name="UsuarioRed" class="form-control" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Correo electrónico</label>
+                        <input type="email" name="CorreoElectronico" class="form-control" value="@Model.CorreoElectronico" />
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                Activos asignados al usuario
+            </div>
+            <div class="card-body">
+
+                @if (!asignacionesActivas.Any())
+                {
+                    <div class="alert alert-warning mb-0">
+                        Este usuario no tiene activos activos asignados. Puede generar el acta solo con aplicativos si aplica.
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-striped align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80px;">Incluir</th>
+                                    <th>Código</th>
+                                    <th>Tipo</th>
+                                    <th>Marca</th>
+                                    <th>Modelo</th>
+                                    <th>Serial</th>
+                                    <th>Nombre</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var asignacion in asignacionesActivas)
+                                {
+                                    <tr>
+                                        <td class="text-center">
+                                            <input type="checkbox"
+                                                   name="AsignacionesSeleccionadas"
+                                                   value="@asignacion.Id"
+                                                   class="form-check-input"
+                                                   checked />
+                                        </td>
+                                        <td>@asignacion.Activo?.CodigoInterno</td>
+                                        <td>@asignacion.Activo?.TipoActivo</td>
+                                        <td>@asignacion.Activo?.Marca</td>
+                                        <td>@asignacion.Activo?.Modelo</td>
+                                        <td>@asignacion.Activo?.Serial</td>
+                                        <td>@asignacion.Activo?.NombreActivo</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                Software y aplicativos configurados
+            </div>
+            <div class="card-body">
+
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Check</th>
+                                <th>Aplicativo</th>
+                                <th>Categoría</th>
+                                <th>Usuario / Acceso</th>
+                                <th>Correo</th>
+                                <th>Versión</th>
+                                <th>Serial / Licencia</th>
+                                <th>Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < aplicaciones.Count; i++)
+                            {
+                                var app = aplicaciones[i];
+                                var item = Model.SoftwareItems.FirstOrDefault(s => s.AplicacionId == app.Id);
+
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="hidden" name="SoftwareItems[@i].AplicacionId" value="@app.Id" />
+
+                                        <input type="checkbox"
+                                               name="SoftwareItems[@i].Seleccionado"
+                                               value="true"
+                                               class="form-check-input" />
+
+                                        <input type="hidden"
+                                               name="SoftwareItems[@i].Seleccionado"
+                                               value="false" />
+                                    </td>
+
+                                    <td>@app.Nombre</td>
+                                    <td>@app.Categoria</td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="SoftwareItems[@i].UsuarioAplicacion"
+                                               class="form-control form-control-sm"
+                                               value="@item?.UsuarioAplicacion" />
+                                    </td>
+
+                                    <td>
+                                        <input type="email"
+                                               name="SoftwareItems[@i].CorreoAsociado"
+                                               class="form-control form-control-sm"
+                                               value="@item?.CorreoAsociado" />
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="SoftwareItems[@i].Version"
+                                               class="form-control form-control-sm" />
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="SoftwareItems[@i].SerialLicencia"
+                                               class="form-control form-control-sm" />
+                                    </td>
+
+                                    <td>
+                                        <input type="text"
+                                               name="SoftwareItems[@i].Observaciones"
+                                               class="form-control form-control-sm" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">
+                Observaciones generales
+            </div>
+            <div class="card-body">
+                <textarea name="ObservacionesGenerales" class="form-control" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end mb-4">
+            <a asp-controller="ActasEntrega" asp-action="Index" class="btn btn-secondary me-2">
+                Cancelar
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                Generar acta
+            </button>
+        </div>
+    </form>
+}

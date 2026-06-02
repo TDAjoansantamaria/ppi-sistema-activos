@@ -1,0 +1,553 @@
+@model List<MiProyectoMVC.Models.Activo>
+@using MiProyectoMVC.Models
+
+@{
+    ViewData["Title"] = "Activos";
+
+    var usuarios = ViewBag.Usuarios as List<Usuario> ?? new List<Usuario>();
+    var tiposActivos = ViewBag.TiposActivos as List<TipoActivo> ?? new List<TipoActivo>();
+}
+
+<div class="d-flex justify-content-between align-items-center mt-4 mb-3">
+    <h1 class="mb-0">Activos</h1>
+
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNuevoActivo">
+        <i class="fas fa-plus"></i> Nuevo
+    </button>
+</div>
+
+<form asp-controller="Activos" asp-action="Index" method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text"
+               name="buscar"
+               class="form-control"
+               placeholder="Buscar activo..."
+               value="@ViewBag.Buscar" />
+
+        <button class="btn btn-primary" type="submit">
+            <i class="fas fa-search"></i> Buscar
+        </button>
+
+        <a asp-controller="Activos" asp-action="Index" class="btn btn-secondary">
+            Limpiar
+        </a>
+    </div>
+</form>
+
+@if (TempData["Mensaje"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @TempData["Mensaje"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="table-responsive">
+    <table class="table table-bordered table-striped table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Tipo</th>
+                <th>Marca</th>
+                <th>Modelo</th>
+                <th>Serial</th>
+                <th>Nombre</th>
+                <th>Estado</th>
+                <th style="width: 120px;">Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var activo in Model)
+            {
+                var fechaCompra = activo.FechaCompra.HasValue ? activo.FechaCompra.Value.ToString("yyyy-MM-dd") : "";
+                var fechaVencimiento = activo.FechaVencimientoLicencia.HasValue ? activo.FechaVencimientoLicencia.Value.ToString("yyyy-MM-dd") : "";
+
+                <tr>
+                    <td>@activo.CodigoInterno</td>
+                    <td>@activo.TipoActivo</td>
+                    <td>@activo.Marca</td>
+                    <td>@activo.Modelo</td>
+                    <td>@activo.Serial</td>
+                    <td>@activo.NombreActivo</td>
+                    <td>
+                        @if (activo.EstadoActivo == "DISPONIBLE")
+                        {
+                            <span class="badge bg-success">DISPONIBLE</span>
+                        }
+                        else if (activo.EstadoActivo == "ASIGNADO")
+                        {
+                            <span class="badge bg-primary">ASIGNADO</span>
+                        }
+                        else if (activo.EstadoActivo == "MANTENIMIENTO")
+                        {
+                            <span class="badge bg-warning text-dark">MANTENIMIENTO</span>
+                        }
+                        else if (activo.EstadoActivo == "DADO DE BAJA")
+                        {
+                            <span class="badge bg-dark">DADO DE BAJA</span>
+                        }
+                        else if (activo.EstadoActivo == "PERDIDO")
+                        {
+                            <span class="badge bg-danger">PERDIDO</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">@activo.EstadoActivo</span>
+                        }
+                    </td>
+                    <td>
+                        <button type="button"
+                                class="btn btn-warning btn-sm btn-editar-activo"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarActivo"
+                                data-id="@activo.Id"
+                                data-codigo-interno="@activo.CodigoInterno"
+                                data-tipo-activo="@activo.TipoActivo"
+                                data-marca="@activo.Marca"
+                                data-modelo="@activo.Modelo"
+                                data-serial="@activo.Serial"
+                                data-nombre-activo="@activo.NombreActivo"
+                                data-estado-activo="@activo.EstadoActivo"
+                                data-fecha-compra="@fechaCompra"
+                                data-observaciones="@activo.Observaciones"
+                                data-procesador="@activo.Procesador"
+                                data-memoria-ram="@activo.MemoriaRam"
+                                data-disco-duro="@activo.DiscoDuro"
+                                data-sistema-operativo="@activo.SistemaOperativo"
+                                data-version-office="@activo.VersionOffice"
+                                data-serial-office="@activo.SerialOffice"
+                                data-usuario-aplicacion="@activo.UsuarioAplicacion"
+                                data-correo-asociado="@activo.CorreoAsociado"
+                                data-fecha-vencimiento-licencia="@fechaVencimiento">
+                            <i class="fas fa-edit"></i>
+                        </button>
+
+                        <button type="button"
+                                class="btn btn-danger btn-sm btn-eliminar-activo"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEliminarActivo"
+                                data-id="@activo.Id"
+                                data-nombre="@activo.NombreActivo"
+                                data-codigo="@activo.CodigoInterno">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<!-- MODAL NUEVO ACTIVO -->
+<div class="modal fade" id="modalNuevoActivo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <form asp-controller="Activos" asp-action="Crear" method="post">
+                @Html.AntiForgeryToken()
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Activo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-3">
+                            <label class="form-label">Código interno</label>
+                            <input type="text" class="form-control" value="Se genera automáticamente" readonly />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Tipo activo</label>
+                            <select name="tipoActivoId" class="form-select" required>
+                                <option value="">Seleccione...</option>
+                                @foreach (var tipo in tiposActivos)
+                                {
+                                    <option value="@tipo.Id">
+                                        @tipo.Nombre - próximo: @tipo.Prefijo@((tipo.UltimoConsecutivo + 1).ToString().PadLeft(tipo.Digitos, '0'))
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Marca</label>
+                            <input type="text" name="Marca" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Modelo</label>
+                            <input type="text" name="Modelo" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Serial</label>
+                            <input type="text" name="Serial" class="form-control" />
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label">Nombre activo</label>
+                            <input type="text" name="NombreActivo" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Estado</label>
+                            <select name="EstadoActivo" class="form-select" required>
+                                <option value="DISPONIBLE">DISPONIBLE</option>
+                                <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                                <option value="DADO DE BAJA">DADO DE BAJA</option>
+                                <option value="PERDIDO">PERDIDO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12">
+                            <hr />
+                            <h6>Asignación inicial del activo</h6>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Asignar a usuario</label>
+                            <select name="usuarioAsignadoId" class="form-select">
+                                <option value="">No asignar todavía</option>
+                                @foreach (var usuario in usuarios)
+                                {
+                                    <option value="@usuario.Id">
+                                        @usuario.NumeroDocumento - @usuario.Nombres @usuario.PrimerApellido @usuario.SegundoApellido
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Fecha entrega</label>
+                            <input type="date"
+                                   name="fechaEntrega"
+                                   class="form-control"
+                                   value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Responsable entrega</label>
+                            <input type="text" name="responsableEntrega" class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones entrega</label>
+                            <textarea name="observacionesEntrega" class="form-control" rows="2"></textarea>
+                        </div>
+
+                        <div class="col-md-12">
+                            <hr />
+                            <h6>Información adicional del activo</h6>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Fecha compra</label>
+                            <input type="date" name="FechaCompra" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Procesador</label>
+                            <input type="text" name="Procesador" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Memoria RAM</label>
+                            <input type="text" name="MemoriaRam" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Disco duro</label>
+                            <input type="text" name="DiscoDuro" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Sistema operativo</label>
+                            <input type="text" name="SistemaOperativo" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Versión Office</label>
+                            <input type="text" name="VersionOffice" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Serial Office</label>
+                            <input type="text" name="SerialOffice" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Usuario aplicación</label>
+                            <input type="text" name="UsuarioAplicacion" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Correo asociado</label>
+                            <input type="email" name="CorreoAsociado" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimiento licencia</label>
+                            <input type="date" name="FechaVencimientoLicencia" class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones activo</label>
+                            <textarea name="Observaciones" class="form-control" rows="2"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Guardar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR ACTIVO -->
+<div class="modal fade" id="modalEditarActivo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <form asp-controller="Activos" asp-action="Editar" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="Id" id="editarActivoId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Activo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+
+                        <div class="col-md-3">
+                            <label class="form-label">Código interno</label>
+                            <input type="text" id="editarCodigoInternoVista" class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Tipo activo</label>
+                            <input type="text" id="editarTipoActivoVista" class="form-control" readonly />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Marca</label>
+                            <input type="text" name="Marca" id="editarMarca" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Modelo</label>
+                            <input type="text" name="Modelo" id="editarModelo" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Serial</label>
+                            <input type="text" name="Serial" id="editarSerial" class="form-control" />
+                        </div>
+
+                        <div class="col-md-5">
+                            <label class="form-label">Nombre activo</label>
+                            <input type="text" name="NombreActivo" id="editarNombreActivo" class="form-control" required />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Estado</label>
+                            <select name="EstadoActivo" id="editarEstadoActivo" class="form-select" required>
+                                <option value="DISPONIBLE">DISPONIBLE</option>
+                                <option value="ASIGNADO">ASIGNADO</option>
+                                <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                                <option value="DADO DE BAJA">DADO DE BAJA</option>
+                                <option value="PERDIDO">PERDIDO</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Fecha compra</label>
+                            <input type="date" name="FechaCompra" id="editarFechaCompra" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Procesador</label>
+                            <input type="text" name="Procesador" id="editarProcesador" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Memoria RAM</label>
+                            <input type="text" name="MemoriaRam" id="editarMemoriaRam" class="form-control" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">Disco duro</label>
+                            <input type="text" name="DiscoDuro" id="editarDiscoDuro" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Sistema operativo</label>
+                            <input type="text" name="SistemaOperativo" id="editarSistemaOperativo" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Versión Office</label>
+                            <input type="text" name="VersionOffice" id="editarVersionOffice" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Serial Office</label>
+                            <input type="text" name="SerialOffice" id="editarSerialOffice" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Usuario aplicación</label>
+                            <input type="text" name="UsuarioAplicacion" id="editarUsuarioAplicacion" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Correo asociado</label>
+                            <input type="email" name="CorreoAsociado" id="editarCorreoAsociado" class="form-control" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Vencimiento licencia</label>
+                            <input type="date" name="FechaVencimientoLicencia" id="editarFechaVencimientoLicencia" class="form-control" />
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones</label>
+                            <textarea name="Observaciones" id="editarObservaciones" class="form-control" rows="2"></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="alert alert-info mt-3 mb-0">
+                        El código interno y el tipo de activo no se modifican desde edición para mantener la trazabilidad.
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn btn-warning">
+                        Actualizar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ELIMINAR ACTIVO -->
+<div class="modal fade" id="modalEliminarActivo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form asp-controller="Activos" asp-action="Eliminar" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="id" id="eliminarActivoId" />
+
+                <div class="modal-header">
+                    <h5 class="modal-title">Eliminar Activo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p>¿Está seguro de eliminar este activo?</p>
+
+                    <div class="alert alert-warning">
+                        <strong id="eliminarActivoTexto"></strong>
+                    </div>
+
+                    <p class="text-muted mb-0">
+                        Solo se puede eliminar si no tiene historial de asignaciones.
+                    </p>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit" class="btn btn-danger">
+                        Eliminar
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            document.querySelectorAll(".btn-editar-activo").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+
+                    document.getElementById("editarActivoId").value = this.dataset.id || "";
+                    document.getElementById("editarCodigoInternoVista").value = this.dataset.codigoInterno || "";
+                    document.getElementById("editarTipoActivoVista").value = this.dataset.tipoActivo || "";
+
+                    document.getElementById("editarMarca").value = this.dataset.marca || "";
+                    document.getElementById("editarModelo").value = this.dataset.modelo || "";
+                    document.getElementById("editarSerial").value = this.dataset.serial || "";
+                    document.getElementById("editarNombreActivo").value = this.dataset.nombreActivo || "";
+                    document.getElementById("editarEstadoActivo").value = this.dataset.estadoActivo || "DISPONIBLE";
+                    document.getElementById("editarFechaCompra").value = this.dataset.fechaCompra || "";
+                    document.getElementById("editarObservaciones").value = this.dataset.observaciones || "";
+
+                    document.getElementById("editarProcesador").value = this.dataset.procesador || "";
+                    document.getElementById("editarMemoriaRam").value = this.dataset.memoriaRam || "";
+                    document.getElementById("editarDiscoDuro").value = this.dataset.discoDuro || "";
+                    document.getElementById("editarSistemaOperativo").value = this.dataset.sistemaOperativo || "";
+                    document.getElementById("editarVersionOffice").value = this.dataset.versionOffice || "";
+                    document.getElementById("editarSerialOffice").value = this.dataset.serialOffice || "";
+
+                    document.getElementById("editarUsuarioAplicacion").value = this.dataset.usuarioAplicacion || "";
+                    document.getElementById("editarCorreoAsociado").value = this.dataset.correoAsociado || "";
+                    document.getElementById("editarFechaVencimientoLicencia").value = this.dataset.fechaVencimientoLicencia || "";
+                });
+            });
+
+            document.querySelectorAll(".btn-eliminar-activo").forEach(function (boton) {
+                boton.addEventListener("click", function () {
+
+                    document.getElementById("eliminarActivoId").value = this.dataset.id || "";
+
+                    const texto = (this.dataset.codigo || "") + " - " + (this.dataset.nombre || "";
+                    document.getElementById("eliminarActivoTexto").innerText = texto;
+                });
+            });
+
+        });
+    </script>
+}
